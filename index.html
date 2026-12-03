@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#101123">
 <meta name="description" content="An interactive history of video game sales, from the console boom to the genres that defined each market.">
 <title>Press Start · The Geography of a Hit</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script defer src="d3.min.js"></script>
-<script defer src="charts.js?v=4"></script>
+<script defer src="charts.js?v=5"></script>
 </head>
 <body>
 <a class="skip" href="#story">Skip to story</a>
 <header class="top" id="top">
   <a class="brand" href="#top"><span aria-hidden="true">✚</span> PRESS START</a>
-  <nav aria-label="Chapters"><a href="#story">The boom</a><a href="#reversal">The reversal</a><a href="#lab">Market lab</a></nav>
+  <nav aria-label="Chapters"><a href="#console-routes">Consoles</a><a href="#reversal">The reversal</a><a href="#lab">Market lab</a></nav>
   <div class="progress" aria-hidden="true"></div>
 </header>
 <main>
@@ -93,6 +93,23 @@
   </div>
  </div>
 </section>
+<section id="console-routes" class="console-section">
+ <div class="wrap">
+  <p class="eyebrow"><span></span> FROM CONSOLE TO CARTRIDGE</p>
+  <h2>Same console. Different hit.</h2>
+  <p class="section-intro">In 2015, PlayStation 4 led in North America and Europe. Follow the two branches and they end at different games. Japan took a different route altogether. Pick another year to see when those paths converge.</p>
+  <div class="lab-panel console-panel">
+   <div class="console-head"><div><p class="sub">Release year</p><strong id="network-year">2008</strong></div><p id="network-summary" role="status"></p></div>
+   <div class="console-columns" aria-hidden="true"><span>Leading platform</span><span>Market</span><span>Top game on platform</span></div>
+   <div id="console-network" class="plot"></div>
+   <div class="network-world"><div><span class="sub">Worldwide bestseller across platforms</span><button type="button" id="network-world"></button></div><ul id="network-ranks" aria-label="Worldwide bestseller’s rank by region"></ul></div>
+   <div class="weight"><label for="network-slider">Scrub release years</label><input id="network-slider" type="range" min="1980" max="2016" value="2008"></div>
+   <div class="motion-actions"><button id="network-play" type="button">Play years</button><button type="button" data-network-year="1985">1985</button><button type="button" data-network-year="1996">1996</button><button type="button" data-network-year="2006">2006</button><button type="button" data-network-year="2015">2015</button></div>
+   <p class="sub">Select a market to highlight its path. Select a game to open its audience profile.</p>
+  </div>
+  <p class="chapter-bridge">A console can dominate several places and still mean something different to each audience. Next, follow two games as the worldwide leaderboard gives way to local ones.</p>
+ </div>
+</section>
 <section id="reversal" class="reversal">
  <div class="wrap editorial">
   <div><p class="eyebrow"><span></span> THE REVERSAL</p><h2>When the world’s winner loses.</h2></div>
@@ -159,6 +176,7 @@
   <div><h3>Coverage</h3><p>Each CSV row represents a title on a platform. A game on several platforms can appear several times. The file is a historical snapshot of VGChartz data and its coverage varies by year and market. The figures describe recorded units in the dataset.</p></div>
   <div><h3>Dates and units</h3><p>The timeline uses 1980–2016 and groups sales by the game’s release year. Sales may have occurred later. The timeline omits 271 rows with an unknown year and four rows dated after 2016. All-years views retain every row. Sales are in millions of units.</p></div>
   <div><h3>Market calculations</h3><p>The regional genre chart divides each genre’s sales by the region’s total. The lab takes a weighted average of two regional genre shares using the slider. A game’s regional mix uses the sum of its four regional figures, which can differ slightly from the rounded global column.</p></div>
+  <div><h3>Console routes</h3><p>Each market’s leading platform is the one with the most recorded units for releases in that year. The bestselling game is selected within that platform. Game ranks count title-platform records with strictly higher sales. Hardware portraits are illustrations.</p></div>
   <div><h3>Reading the atlas</h3><p>Tile colors use a square-root scale over global units to keep smaller platform cohorts visible. A zero tile means zero recorded units for that combination. The yearly profile ranks all platforms present in the selected year, including platforms outside the atlas.</p></div>
   <div><h3>Sources</h3><p><a href="https://www.kaggle.com/datasets/gregorut/videogamesales">Video Game Sales dataset</a> · <a href="https://github.com/GregorUT/vgchartzScrape">Original scraper</a></p><p><a href="vgsales.csv" download>Download the CSV</a></p><p id="video-link" hidden></p></div>
  </div>

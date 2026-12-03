@@ -380,6 +380,7 @@ function atlasWall() {
     .attr("x", d => x(d.year)).attr("y", d => y(d.platform)).attr("width", x.bandwidth())
     .attr("height", y.bandwidth()).attr("rx", 1).attr("fill", d => fill(d.sales))
     .style("cursor", "pointer").on("click", (_, d) => {
+      stopRoutes?.();
       stopYears?.();
       selectYear(d.year);
     });
@@ -397,6 +398,7 @@ function selectYear(year) {
   selectedYear = year;
   $("release-year").value = year;
   updateYear();
+  consoleNetwork();
 }
 
 function updateYear() {
@@ -533,6 +535,130 @@ function duelChart() {
   inspect(groups, d => `${regions[d]}\nWii Sports: ${units(duelGames.wii[d])}M\nPokémon Red/Blue: ${units(duelGames.pokemon[d])}M`);
 }
 
+const routeMarkets = ["NA", "EU", "JP"];
+const routeColors = {NA: "#78d8ff", EU: "#78f2cb", JP: "#ffbd90"};
+const consoleNames = {
+  "2600":"Atari 2600", "3DS":"Nintendo 3DS", DS:"Nintendo DS", GB:"Game Boy", NES:"NES",
+  PC:"PC", PS:"PlayStation", PS2:"PlayStation 2", PS3:"PlayStation 3", PS4:"PlayStation 4",
+  SNES:"Super Nintendo", Wii:"Wii", X360:"Xbox 360"
+};
+const consoleTiles = Object.keys(consoleNames).sort((a,b) =>
+  ["2600","3DS","DS","GB","NES","PC","PS","PS2","PS3","PS4","SNES","Wii","X360"].indexOf(a) -
+  ["2600","3DS","DS","GB","NES","PC","PS","PS2","PS3","PS4","SNES","Wii","X360"].indexOf(b));
+let activeRoute = "";
+let stopRoutes;
+
+function openRouteGame(game) {
+  $("game-search").value = game.name;
+  search();
+  const select = $("game");
+  if (![...select.options].some(option => option.value === String(game.rank))) {
+    select.append(new Option(`${game.name} · ${game.platform}`, game.rank));
+  }
+  select.value = game.rank;
+  gameChart();
+  $("game-search").focus({preventScroll:true});
+  $("game-search").scrollIntoView({block:"center"});
+}
+
+function consoleNetwork() {
+  const host = $("console-network");
+  const cohort = atlasData.byYear.get(selectedYear);
+  const routes = routeMarkets.map(market => {
+    const totals = d3.rollups(cohort, games => Math.round(100 * d3.sum(games, game => game[market])), game => game.platform)
+      .sort((a,b) => b[1] - a[1] || d3.ascending(a[0],b[0]));
+    const [platform, cents] = totals[0];
+    const game = cents ? d3.greatest(cohort.filter(game => game.platform === platform), game => game[market]) : null;
+    return {market, platform, sales:cents/100, game};
+  });
+  const global = d3.greatest(cohort, game => game.Global);
+  const featured = routes.find(route => route.market === activeRoute);
+  $("network-year").textContent = selectedYear;
+  $("network-slider").value = selectedYear;
+  $("network-world").textContent = displayTitle(global.name);
+  $("network-world").onclick = () => openRouteGame(global);
+  const live = routes.filter(route => route.game);
+  const uniqueConsoles = new Set(live.map(route => route.platform)).size;
+  const uniqueGames = new Set(live.map(route => route.game.name)).size;
+  $("network-summary").textContent = featured
+    ? featured.game
+      ? `${regions[featured.market]} · ${consoleNames[featured.platform] ?? featured.platform} led with ${units(featured.sales)}M units. ${displayTitle(featured.game.name)} sold ${units(featured.game[featured.market])}M on that platform.`
+      : `${regions[featured.market]} has no positive recorded sales for this release year.`
+    : `${uniqueConsoles} leading ${uniqueConsoles === 1 ? "platform" : "platforms"} · ${uniqueGames} ${uniqueGames === 1 ? "bestselling title" : "different bestselling titles"}`;
+
+  const {svg, width} = plot("console-network", 286, `Leading platforms and their bestselling releases in ${selectedYear}`, true);
+  const x = [width * .145, width * .49, width * .825];
+  const rowY = index => 50 + 92 * index;
+  const groups = d3.groups(live, route => route.platform).map(([platform, matches]) => ({
+    platform, y:d3.mean(matches, route => rowY(routeMarkets.indexOf(route.market)))
+  }));
+  const source = new Map(groups.map(d => [d.platform,d.y]));
+  const edges = live.map(route => ({...route, y:rowY(routeMarkets.indexOf(route.market))}));
+  const link = d3.linkHorizontal();
+  function drawLinks(className, coordinates) {
+    const paths = svg.selectAll("." + className).data(edges,d => d.market).join(
+      enter => enter.append("path").attr("class",className).attr("d",coordinates).attr("opacity",0)
+    ).attr("fill","none").attr("stroke",d => routeColors[d.market]).attr("stroke-width", 2.4);
+    move(paths, 460).attr("d",coordinates).attr("opacity",d => activeRoute && d.market !== activeRoute ? .18 : .9);
+  }
+  drawLinks("console-link",d => link({source:[width*.28,source.get(d.platform)],target:[width*.35,d.y]}));
+  drawLinks("title-link",d => link({source:[width*.63,d.y],target:[width*.685,d.y]}));
+
+  const portraits = svg.selectAll(".console-node").data(groups,d => d.platform).join(enter => {
+    const node = enter.append("foreignObject").attr("class","console-node").attr("height",84).attr("opacity",0);
+    const box = node.append("xhtml:div").attr("class","console-portrait");
+    box.append("div").attr("class","console-thumb").attr("aria-hidden","true");
+    box.append("span");
+    return node;
+  }).attr("x",0).attr("width",width*.29);
+  move(portraits, 420).attr("y",d => d.y - 40).attr("opacity",d => !featured || featured.platform === d.platform ? 1 : .38);
+  portraits.select("span").text(d => consoleNames[d.platform] ?? d.platform);
+  portraits.select(".console-thumb").style("background-position",d => {
+    const tile = Math.max(0, consoleTiles.indexOf(d.platform));
+    return `${(tile % 4) * 100 / 3}% ${Math.floor(tile / 4) * 100 / 3}%`;
+  });
+
+  const selectors = svg.selectAll(".route-market").data(routes,d => d.market).join(enter => {
+    const node = enter.append("foreignObject").attr("class","route-market").attr("height",70);
+    node.append("xhtml:button").attr("type","button");
+    return node;
+  }).attr("x",width*.35).attr("width",width*.28).attr("y",(_,i) => rowY(i)-35);
+  selectors.select("button").style("--route-color",d => routeColors[d.market])
+    .text(d => regions[d.market]).attr("aria-pressed",d => activeRoute === d.market)
+    .on("click",(_,d) => {activeRoute = activeRoute === d.market ? "" : d.market; consoleNetwork();});
+
+  const games = svg.selectAll(".route-title").data(routes,d => d.market).join(enter => {
+    const node = enter.append("foreignObject").attr("class","route-title").attr("height",80);
+    const button = node.append("xhtml:button").attr("type","button");
+    button.append("strong");
+    button.append("span");
+    return node;
+  }).attr("x",width*.685).attr("width",width*.315).attr("y",(_,i) => rowY(i)-40);
+  const titles = games.select("button").attr("disabled",d => d.game ? null : true)
+    .style("--route-color",d => routeColors[d.market])
+    .on("click",(_,d) => {if (d.game) openRouteGame(d.game);});
+  titles.select("strong").text(d => d.game ? displayTitle(d.game.name) : "No recorded sales");
+  titles.select("span").text(d => d.game ? units(d.game[d.market]) + "M units" : "");
+  d3.select("#network-ranks").selectAll("li").data(routeMarkets).join("li").text(market => {
+    if (!global[market]) return `${regions[market]} · no recorded units`;
+    const rank = 1 + d3.sum(cohort, game => game[market] > global[market]);
+    return `${regions[market]} · #${rank}`;
+  });
+}
+
+function initNetwork() {
+  stopRoutes = playback("network-play", "Play years", "Pause years", 1050, () => {
+    selectYear(selectedYear + 1);
+    return selectedYear < 2016;
+  }, () => {stopYears(); if(selectedYear === 2016) selectYear(1980);});
+  const pick = year => {stopRoutes(); stopYears(); selectYear(year);};
+  $("network-slider").oninput = event => pick(+event.currentTarget.value);
+  document.querySelectorAll("[data-network-year]").forEach(button => {
+    button.onclick = () => pick(+button.dataset.networkYear);
+  });
+  consoleNetwork();
+}
+
 function initChapters() {
   const byYear = d3.group(rows.filter(d => d.year >= 1980 && d.year <= 2016), d => d.year);
   const dated = Array.from(byYear.values()).flat();
@@ -546,17 +672,18 @@ function initChapters() {
   atlasWall();
   updateYear();
   $("release-year").oninput = event => {
+    stopRoutes?.();
     stopYears();
     selectYear(+event.currentTarget.value);
   };
 
   document.querySelectorAll("[data-year]").forEach(button => {
-    button.onclick = () => { stopYears(); selectYear(+button.dataset.year); };
+    button.onclick = () => { stopRoutes?.(); stopYears(); selectYear(+button.dataset.year); };
   });
   stopYears = playback("year-play", "Play release years", "Pause years", 580, () => {
     selectYear(selectedYear + 1);
     return selectedYear < 2016;
-  }, () => { if (selectedYear === 2016) selectYear(1980); });
+  }, () => { stopRoutes?.(); if (selectedYear === 2016) selectYear(1980); });
 
   duelGames = {
     wii: rows.find(d => d.name === "Wii Sports" && d.platform === "Wii"),
@@ -658,6 +785,7 @@ async function init() {
   timeline("hero-chart", true);
   renderScene();
   initChapters();
+  initNetwork();
   lab();
   search();
   syncScroll();
@@ -670,6 +798,7 @@ async function init() {
       renderScene();
       atlasWall();
       updateYear();
+      consoleNetwork();
       rankingChart();
       if (duelRevealed) duelChart();
       lab();

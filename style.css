@@ -161,3 +161,27 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center}
 .genre-focus{max-width:18rem;margin-top:.75rem}
 #blend-legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;color:var(--ink);font-size:.9rem}
 #blend-legend span::before{content:"";display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.4rem;background:var(--trace-color)}
+
+.console-section{padding-block:clamp(3.5rem,8vw,7rem);background:radial-gradient(ellipse at 18% 30%,#203448,#15182e 66%);border-top:1px solid var(--border)}
+.console-section h2{margin-top:.28em}
+.console-panel{background:#15192cec;border-color:#3d4a64}
+.console-head{display:flex;justify-content:space-between;align-items:end;gap:1rem;padding-bottom:.9rem}
+.console-head strong{font:750 clamp(3.2rem,8vw,6.3rem)/.95 system-ui;color:var(--mint);letter-spacing:-.075em}
+#network-summary{max-width:42ch;color:var(--soft);font-size:.95rem}
+.console-columns{display:grid;grid-template-columns:29% 28% 31.5%;justify-content:space-between;padding:.55rem 0;border-block:1px solid var(--border);font-size:.8rem;color:var(--soft)}
+.console-columns span:nth-child(2){text-align:center}
+.console-columns span:last-child{padding-left:.4rem}
+.console-portrait{display:grid;justify-items:center;text-align:center;font-size:.88rem;font-weight:650;line-height:1.1}
+.console-thumb{width:min(100%,62px);aspect-ratio:1;background:#1f2c42 url(console-portraits.jpg) no-repeat;background-size:400% 400%;border:1px solid #4c5870;border-radius:9px;margin-bottom:.28rem}
+.route-market button,.route-title button{height:100%;width:100%;display:flex;flex-direction:column;justify-content:center;border:0;background:transparent;padding:.2rem .4rem;line-height:1.17}
+.route-market button{align-items:center;text-align:center;color:var(--route-color);font-weight:750}
+.route-market button[aria-pressed=true]{background:#ffffff13;border-radius:8px}
+.route-title button{text-align:left;border-left:2px solid var(--route-color)}
+.route-title button:not(:disabled):hover,.route-market button:hover{background:#ffffff13}
+.route-title button span{font-size:.76rem;color:var(--route-color);margin-top:.25rem}
+.route-title button:disabled{color:var(--soft);cursor:default}
+.route-market button:focus-visible,.route-title button:focus-visible{outline-offset:-3px}
+.network-world{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.5rem 1.25rem;border-block:1px solid var(--border);padding:.65rem 0}
+#network-world{display:block;background:transparent;border:0;color:var(--mint);padding:0;text-align:left;font-weight:750;text-decoration:underline;text-underline-offset:.2em}
+#network-ranks{display:flex;flex-wrap:wrap;gap:.25rem 1rem;list-style:none;padding:0;margin:0;font-size:.82rem;color:var(--soft)}
+@media(max-width:640px){.network-world{grid-template-columns:1fr}.route-market button,.route-title button,.console-portrait{font-size:.76rem}.console-columns{font-size:.7rem}.console-head{align-items:start}.console-thumb{width:49px}}
