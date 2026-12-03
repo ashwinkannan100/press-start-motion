@@ -299,11 +299,7 @@ function lab() {
   $("lab-insight").textContent = leaders.length > 1
     ? "The blended ranking is tied at the top."
     : `${first.label} is ${margin} percentage points ahead of ${second.label} at this setting. ${regions[a]} alone favors ${leaderA.label}; ${regions[b]} alone favors ${leaderB.label}.`;
-  bars("lab-chart", values, {
-    height: 410, max: .5, endpoints: true,
-    description: "Genre shares under your custom blend, with markers for each market’s individual share",
-    describe: d => `${d.label}\nBlend: ${percent(d.value)}\nMarket A · ${regions[a]}: ${percent(d.a)}\nMarket B · ${regions[b]}: ${percent(d.b)}`
-  });
+  blendLines(values, a, b, weight, crossover);
 }
 
 function gameChart() {
@@ -422,40 +418,92 @@ function updateYear() {
   });
 }
 
+let rankJourney;
+let chooseRankingMarket;
 function rankingChart() {
   hideTip();
-  const leaders = [...rows].sort((a,b) => b[rankingMarket] - a[rankingMarket] || a.rank - b.rank).slice(0, 5);
+  const marketKeys = Object.keys(regions);
+  const leaders = rankJourney.get(rankingMarket).leaders;
   const first = leaders[0];
   $("ranking-leader").textContent = `${displayTitle(first.name)} leads with ${units(first[rankingMarket])}M units.`;
-  const { svg, width } = plot("ranking-chart", 250, `Five leading releases in ${regions[rankingMarket]}`, true);
-  const x = d3.scaleLinear([0, first[rankingMarket]], [0, width - 64]);
-  const data = svg.selectAll(".rank-row").data(leaders, d => d.rank);
-  const exiting = data.exit().attr("tabindex", -1).attr("aria-hidden", true);
-  move(exiting, 230).attr("opacity", 0).attr("transform", "translate(0,250)").remove();
-  const enter = data.enter().append("g").attr("class", "rank-row")
-    .attr("opacity", 0).attr("transform", "translate(0,245)");
-  enter.append("rect").attr("class", "row-fill").attr("height", 40);
-  enter.append("text").attr("class", "annotation").attr("y", 13);
-  enter.append("rect").attr("class", "focus-outline").attr("y", 21).attr("height", 11).attr("rx", 3).attr("width", 0);
-  enter.append("text").attr("class", "rank-value").attr("y", 31);
-  const groups = enter.merge(data).order().attr("aria-hidden", null);
-  groups.select(".row-fill").attr("width", width);
-  groups.select(".annotation").text((d, index) => {
-    const label = `${index + 1}. ${displayTitle(d.name)} · ${d.platform}`;
-    const limit = Math.floor(width / 7);
-    return label.length > limit ? label.slice(0, limit - 1) + "…" : label;
+  d3.select("#ranking-top").selectAll("li").data(leaders).join("li")
+    .text(game => `${displayTitle(game.name)} · ${game.platform} · ${units(game[rankingMarket])}M`);
+  const {svg, width} = plot("ranking-chart", 240, "Rank of Wii Sports and Pokémon Red/Blue in each market", true);
+  const left = 34, right = width - 23, top = 23, bottom = 202;
+  const x = d3.scalePoint(marketKeys, [left + 9, right - 5]).padding(.15);
+  const y = d3.scaleLog([1, 100], [top, bottom]);
+  const shortMarket = {Global:"World", NA:"N. Am.", EU:"Europe", JP:"Japan", Other:"Other"};
+  const axis = svg.selectAll(".journey-axis").data([null]).join("g").attr("class","journey-axis");
+  axis.attr("transform", `translate(${left},0)`).call(d3.axisLeft(y).tickValues([1, 2, 5, 10, 25, 50, 100])
+    .tickFormat(d => "#" + d).tickSize(left - right)).call(g => g.select(".domain").remove());
+  const guide = svg.selectAll(".journey-guide").data([rankingMarket]).join(
+    enter => enter.append("line").attr("class","journey-guide").attr("x1", x).attr("x2", x)
+  ).attr("y1", top - 9).attr("y2", bottom + 3).attr("stroke", colors.gold).attr("stroke-opacity", .55);
+  move(guide, 430).attr("x1", x).attr("x2", x);
+  const series = Object.entries(duelGames).map(([key, game]) => ({
+    key, game, values: marketKeys.map(market => ({market, rank: rankJourney.get(market).ranks.get(game.rank)}))
+  }));
+  svg.selectAll(".journey-line").data(series, d => d.key).join("path").attr("class","journey-line").attr("fill","none")
+    .attr("stroke-width", 2.5).attr("stroke", d => d.key === "wii" ? colors.mint : colors.violet)
+    .attr("d", d => d3.line().x(p => x(p.market)).y(p => y(p.rank))(d.values));
+  const points = series.flatMap(d => d.values.map(point => ({...point, game:d.game, key:d.key})));
+  const dots = svg.selectAll(".journey-dot").data(points,d => d.key + d.market).join("circle").attr("class","journey-dot")
+    .attr("cx",d => x(d.market)).attr("cy",d => y(d.rank)).attr("fill", d => d.key === "wii" ? colors.mint : colors.violet)
+    .attr("stroke","#17182d").attr("stroke-width",2).attr("r",d => d.market === rankingMarket ? 8 : 5)
+    .on("click", (_,d) => chooseRankingMarket(d.market));
+  inspect(dots,d => `${displayTitle(d.game.name)} · ${regions[d.market]} · #${d.rank} · ${units(d.game[d.market])}M units`);
+  dots.attr("role","button").on("keydown.choose",(event,d) => {
+    if (event.key === "Enter" || event.key === " ") {event.preventDefault(); chooseRankingMarket(d.market);}
   });
-  move(groups, 520).attr("opacity", 1).attr("transform", (_, i) => `translate(0,${i * 46 + 6})`);
-  move(groups.select(".focus-outline"), 520).attr("width", d => x(d[rankingMarket]))
-    .attr("fill", d => d === duelGames.pokemon ? colors.violet : colors.mint);
-  move(groups.select(".rank-value").text(d => units(d[rankingMarket]) + "M"), 520)
-    .attr("x", d => x(d[rankingMarket]) + 7);
-  inspect(groups, d => `${displayTitle(d.name)} on ${d.platform} · ${units(d[rankingMarket])}M units in ${regions[rankingMarket]}`);
-  d3.select("#rank-pins").selectAll("div").data(Object.values(duelGames)).join("div")
-    .text(game => {
-      const rank = 1 + d3.sum(rows, row => row[rankingMarket] > game[rankingMarket]);
-      return `${displayTitle(game.name)} · #${rank} in ${regions[rankingMarket]}`;
-    });
+  svg.selectAll(".journey-market").data(marketKeys).join("text").attr("class","journey-market")
+    .attr("x",x).attr("y",225).attr("text-anchor","middle").text(d => shortMarket[d])
+    .classed("annotation",d => d === rankingMarket).on("click",(_,d) => chooseRankingMarket(d));
+  d3.select("#rank-pins").selectAll("div").data(series).join("div").text(d =>
+    `${displayTitle(d.game.name)} · #${rankJourney.get(rankingMarket).ranks.get(d.game.rank)} in ${regions[rankingMarket]}`
+  );
+}
+
+function blendLines(values, a, b, weight, crossover) {
+  const {svg, width} = plot("lab-chart", 310, "Genre shares across every blend of the two selected markets", true);
+  const left = 44, right = width - 19, top = 14, bottom = 268;
+  const x = d3.scaleLinear([0, 1], [left, right]).clamp(true);
+  const y = d3.scaleLinear([0, d3.max(values, d => Math.max(d.a, d.b)) * 1.1], [bottom, top]).nice();
+  const focused = $("trace-genre").value;
+  const emphasized = new Set(values.slice(0, 2).map(d => d.label));
+  if (focused) emphasized.add(focused);
+  const palette = d3.scaleOrdinal(genres, d3.schemeTableau10.concat(["#dbc0ff", "#b6dc89"]));
+  svg.selectAll(".blend-axis-y").data([null]).join("g").attr("class","blend-axis-y")
+    .attr("transform",`translate(${left},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(".0%")).tickSize(left - right))
+    .call(g => g.select(".domain").remove());
+  svg.selectAll(".blend-axis-x").data([null]).join("g").attr("class","blend-axis-x")
+    .attr("transform",`translate(0,${bottom})`).call(d3.axisBottom(x).ticks(4).tickFormat(d3.format(".0%")));
+  svg.selectAll(".blend-switch").data(crossover === undefined ? [] : [crossover / 100]).join("line")
+    .attr("class","blend-switch").attr("x1",x).attr("x2",x).attr("y1",top).attr("y2",bottom)
+    .attr("stroke",colors.soft).attr("stroke-dasharray","3 6").attr("stroke-opacity",.65);
+  const ordered = [...values].sort((first,second) => Number(emphasized.has(first.label)) - Number(emphasized.has(second.label)));
+  svg.selectAll(".blend-path").data(ordered,d => d.label).join("line").attr("class","blend-path").order()
+    .attr("x1",left).attr("x2",right).attr("y1",d => y(d.a)).attr("y2",d => y(d.b))
+    .attr("stroke",d => palette(d.label)).attr("stroke-opacity",d => emphasized.has(d.label) ? 1 : .23)
+    .attr("stroke-width",d => emphasized.has(d.label) ? 3 : 1.3);
+  svg.selectAll(".blend-guide").data([weight]).join("line").attr("class","blend-guide")
+    .attr("x1",x).attr("x2",x).attr("y1",top).attr("y2",bottom).attr("stroke",colors.gold).attr("stroke-width",2);
+  const dots = svg.selectAll(".blend-dot").data(ordered.filter(d => emphasized.has(d.label)),d => d.label).join("circle")
+    .attr("class","blend-dot").attr("cx",x(weight)).attr("cy",d => y(d.value)).attr("r",5)
+    .attr("fill",d => palette(d.label)).attr("stroke","#17182d").attr("stroke-width",1.5);
+  inspect(dots,d => `${d.label} · ${percent(d.value)} in the blend · ${regions[a]} ${percent(d.a)} · ${regions[b]} ${percent(d.b)}`);
+  svg.selectAll(".blend-caption").data([regions[b] + " weight"]).join("text").attr("class","blend-caption")
+    .attr("x",(left + right) / 2).attr("y",302).attr("text-anchor","middle").text(d => d);
+  const overlay = svg.selectAll(".blend-drag").data([null]).join("rect").attr("class","blend-drag")
+    .attr("x",left).attr("y",top).attr("width",right-left).attr("height",bottom-top).attr("fill","transparent")
+    .attr("aria-hidden","true");
+  overlay.call(d3.drag().container(() => svg.node()).on("start drag",event => {
+    const next = Math.round(100 * x.invert(event.x));
+    if (+$("weight").value !== next) { $("weight").value = next; lab(); }
+  }));
+  dots.raise();
+  const names = values.filter(d => emphasized.has(d.label));
+  d3.select("#blend-legend").selectAll("span").data(names,d => d.label).join("span")
+    .style("--trace-color",d => palette(d.label)).text(d => `${d.label} ${percent(d.value)}`);
 }
 
 function duelChart() {
@@ -470,12 +518,17 @@ function duelChart() {
   groups.append("rect").attr("class", "row-fill").attr("width", width).attr("height", y.bandwidth());
   groups.append("text").attr("x", left - 7).attr("y", y.bandwidth() / 2)
     .attr("dominant-baseline", "central").attr("text-anchor", "end").text(d => regions[d]);
+  const center = y.bandwidth() / 2;
+  const connector = groups.append("line").attr("y1", center).attr("y2", center)
+    .attr("x1", d => x(duelGames.wii[d])).attr("x2", d => x(duelGames.wii[d]))
+    .attr("stroke",colors.soft).attr("stroke-width",2);
+  move(connector, 700).attr("x2", d => x(duelGames.pokemon[d]));
   [[duelGames.wii, colors.mint], [duelGames.pokemon, colors.violet]].forEach(([game, fill], index) => {
-    const offset = index * y.bandwidth() / 2 + 3;
-    const bars = groups.append("rect").attr("x", left).attr("y", offset).attr("rx", 2)
-      .attr("height", y.bandwidth() / 2 - 5).attr("width", 0).attr("fill", fill);
-    move(bars, 700).attr("width", d => x(game[d]) - left);
-    groups.append("text").attr("x", d => x(game[d]) + 5).attr("y", offset + 11).text(d => units(game[d]));
+    const point = groups.append("circle").attr("cy", center).attr("cx", d => x(duelGames.wii[d]))
+      .attr("r", 5.5).attr("fill", fill).attr("stroke", "#17182d");
+    move(point, 700).attr("cx", d => x(game[d]));
+    groups.append("text").attr("x", d => x(game[d])).attr("text-anchor","middle")
+      .attr("y", center + (index === 0 ? -10 : 17)).text(d => units(game[d]));
   });
   inspect(groups, d => `${regions[d]}\nWii Sports: ${units(duelGames.wii[d])}M\nPokémon Red/Blue: ${units(duelGames.pokemon[d])}M`);
 }
@@ -523,6 +576,13 @@ function initChapters() {
   });
 
   const markets = Object.keys(regions);
+  rankJourney = new Map(markets.map(key => {
+    const ordered = [...rows].sort((a,b) => b[key] - a[key] || a.rank - b.rank);
+    const ranks = new Map(Object.values(duelGames).map(game => [
+      game.rank, 1 + d3.sum(rows, row => row[key] > game[key])
+    ]));
+    return [key, {leaders:ordered.slice(0,5), ranks}];
+  }));
   const selectMarket = key => {
     rankingMarket = key;
     [...$("ranking-markets").children].forEach((item, index) => item.setAttribute("aria-pressed", key === markets[index]));
@@ -535,14 +595,14 @@ function initChapters() {
     return marketIndex < tour.length - 1;
   }, () => { marketIndex = 0; selectMarket(tour[marketIndex]); });
 
+  chooseRankingMarket = key => { stopMarkets(); selectMarket(key); };
   Object.entries(regions).forEach(([key, name]) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = name;
     button.setAttribute("aria-pressed", key === rankingMarket);
     button.onclick = () => {
-      stopMarkets();
-      selectMarket(key);
+      chooseRankingMarket(key);
     };
     $("ranking-markets").append(button);
   });
@@ -590,6 +650,8 @@ async function init() {
   $("market-b").value = "JP";
   $("era").onchange = lab;
   $("weight").oninput = lab;
+  $("trace-genre").append(...genres.map(genre => new Option(genre,genre)));
+  $("trace-genre").onchange = lab;
   $("game-search").oninput = search;
   $("game").onchange = gameChart;
 

@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#101123">
 <meta name="description" content="An interactive history of video game sales, from the console boom to the genres that defined each market.">
 <title>Press Start · The Geography of a Hit</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script defer src="d3.min.js"></script>
-<script defer src="charts.js?v=3"></script>
+<script defer src="charts.js?v=4"></script>
 </head>
 <body>
 <a class="skip" href="#story">Skip to story</a>
@@ -112,10 +112,10 @@
     <figcaption><span class="mix-key">Wii Sports</span> <span class="a-key">Pokémon Red/Blue</span></figcaption>
    </figure>
    <figure class="lab-panel" id="rankings">
-    <h3>Change who crowns the winner</h3><p class="sub">Top five game-platform records in the selected market</p>
+    <h3>Change who crowns the winner</h3><p class="sub">Follow both games across five leaderboards. Rank 1 is at the top.</p>
     <div id="ranking-markets" class="region-switch" aria-label="Leaderboard market"></div>
     <div class="motion-actions"><button id="market-play" type="button">Play market tour</button></div><p id="ranking-leader" class="ranking-leader" aria-live="polite"></p>
-    <div id="ranking-chart" class="plot"></div><div id="rank-pins" aria-label="Ranks of the two featured games"></div><figcaption>Bars show each release’s units relative to the selected market’s leader. Labels show actual units.</figcaption>
+    <div id="ranking-chart" class="plot"></div><div id="rank-pins" aria-label="Ranks of the two featured games"></div><figcaption>Select a column or a point to switch markets. The rank axis uses a logarithmic scale to give the top ranks more room.</figcaption><details class="chart-details"><summary>See the top five in this market</summary><ol id="ranking-top"></ol></details>
    </figure>
   </div>
   <p class="chapter-bridge">A different winner could be a one-game fluke. Japan’s higher share for role-playing spans the whole genre. So what would it take for that taste to change the ranking you see first?</p>
@@ -133,9 +133,9 @@
    <label>Market B<select id="market-b"></select></label>
   </div>
   <div class="weight"><label for="weight">Weight given to Market B</label><output id="weight-value" for="weight">50%</output><input id="weight" type="range" min="0" max="100" value="50"></div>
-  <div class="motion-actions"><button id="weight-switch" type="button">Show the first lead change</button></div><div class="lab-legend"><span class="mix-key">Blended share</span><span class="a-key">Market A alone</span><span class="b-key">Market B alone</span></div>
+  <div class="motion-actions"><button id="weight-switch" type="button">Show the first lead change</button></div><p class="sub">Every line traces one genre’s share from Market A alone to Market B alone. Drag across the chart to move the gold guide. Lines that cross can trade places.</p>
   <h3 id="lab-result" aria-live="polite"></h3>
-  <div id="lab-chart" class="plot"></div>
+  <div id="lab-chart" class="plot"></div><div id="blend-legend" aria-label="Highlighted genres"></div><label class="genre-focus">Trace a genre<select id="trace-genre"><option value="">Follow the top two</option></select></label>
   <p id="lab-context" class="sub"></p><p id="lab-insight" class="insight" aria-live="polite"></p>
  </div>
  <div class="finder">

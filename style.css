@@ -150,3 +150,14 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center}
 #rank-pins div+div{border-color:var(--violet)}
 #rankings{scroll-margin-top:1rem}
 .plot .rank-row,.plot .bar-row{will-change:transform}
+
+.journey-dot,.journey-market{cursor:pointer}
+.journey-dot:focus-visible{stroke:var(--gold);stroke-width:3}
+.blend-drag{cursor:ew-resize;touch-action:none}
+.blend-dot{pointer-events:none}
+.chart-details{margin-top:.65rem;color:var(--soft);font-size:.9rem}
+.chart-details summary{cursor:pointer;color:var(--ink)}
+.chart-details ol{margin:.5rem 0;padding-left:1.5rem}
+.genre-focus{max-width:18rem;margin-top:.75rem}
+#blend-legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;color:var(--ink);font-size:.9rem}
+#blend-legend span::before{content:"";display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.4rem;background:var(--trace-color)}
