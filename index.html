@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="style.css?v=5">
 <script defer src="d3.min.js"></script>
 <script defer src="charts.js?v=5"></script>
+<link rel="stylesheet" href="audience-quiz.css">
+<script defer src="audience-quiz.js"></script>
 </head>
 <body>
 <a class="skip" href="#story">Skip to story</a>
@@ -155,10 +157,20 @@
   <div id="lab-chart" class="plot"></div><div id="blend-legend" aria-label="Highlighted genres"></div><label class="genre-focus">Trace a genre<select id="trace-genre"><option value="">Follow the top two</option></select></label>
   <p id="lab-context" class="sub"></p><p id="lab-insight" class="insight" aria-live="polite"></p>
  </div>
- <div class="finder">
-  <div><h3>Find a game from your own history.</h3><p>Look up the game you thought of at the opening. Try a title with releases on several platforms and see how the audience mix changes between them.</p></div>
-  <div><label for="game-search">Search by game title</label><input id="game-search" type="search" value="Wii Sports" autocomplete="off"><label for="game">Matching game and platform</label><select id="game"></select><p id="game-status" class="sub" aria-live="polite"></p></div>
-  <div id="game-chart" class="plot"></div>
+ <div class="finder audience-finder" id="your-game">
+  <div class="audience-intro"><p class="eyebrow"><span></span> BACK TO YOUR GAME</p><h3>Where was your game biggest?</h3><p>Remember the game everyone you knew seemed to own? Find it, then guess which market bought the most copies. See how far your memory traveled.</p></div>
+  <div class="audience-search">
+   <label for="game-search">Search by game title</label><input id="game-search" type="search" value="Wii Sports" autocomplete="off"><label for="game">Matching game and platform</label><select id="game"></select><p id="game-status" class="sub" aria-live="polite"></p>
+   <div class="motion-actions" aria-label="Suggested games"><button type="button" data-quiz-game="Wii Sports">Wii Sports</button><button type="button" data-quiz-game="Pokemon Red/Pokemon Blue">Pokémon Red/Blue</button><button type="button" data-quiz-game="Animal Crossing: New Leaf">Animal Crossing: New Leaf</button></div>
+  </div>
+  <section class="audience-round" aria-label="Guess the game’s biggest market">
+   <div class="audience-heading"><h4 id="quiz-title">Choose a release</h4><span id="quiz-score" aria-live="polite">0 correct / 0 guesses</span></div>
+   <div class="audience-choices" id="quiz-choices" role="group" aria-label="Guess the biggest market"></div>
+   <div class="motion-actions"><button type="button" id="quiz-check" disabled>Check guess</button><button type="button" id="quiz-next" disabled>Deal another game</button></div>
+   <p id="quiz-result" aria-live="polite">Pick the market you think bought the most copies.</p>
+   <figure id="quiz-reveal" hidden><div id="quiz-waffle" class="plot"></div><figcaption>Each tile represents about 1 in 100 copies sold across the four market groups.</figcaption><ul id="quiz-breakdown"></ul></figure>
+  </section>
+  <div id="game-chart" class="plot" hidden></div>
  </div>
 </section>
 
